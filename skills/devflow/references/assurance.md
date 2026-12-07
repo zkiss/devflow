@@ -21,6 +21,17 @@ the task's scope and acceptance scenarios, correctness, missing behavior, archit
 consistency, complexity, maintainability, error handling, tests, compatibility, migrations,
 security, concurrency, documentation, and unrelated changes.
 
+Assess test effectiveness and proportionality, not merely coverage and passing results. Evaluate
+whether the chosen test levels, scope, number of scenarios, and execution and maintenance costs
+are justified by the additional confidence they provide.
+
+Identify redundant coverage, unnecessarily broad test scope, and opportunities to obtain equivalent
+assurance through cheaper tests. Treat unjustifiably expensive tests as actionable review findings,
+even when they pass and improve coverage.
+
+Do not demand additional tests when existing coverage provides sufficient confidence, or sacrifice
+meaningful regression protection to reduce execution cost.
+
 A checkpoint review covers the cumulative branch change holistically against the expected outcome
 through that checkpoint rather than rechecking tasks in isolation. Passing deterministic checks
 does not replace this judgment, and an optional enhancement outside the recorded outcome is not a
