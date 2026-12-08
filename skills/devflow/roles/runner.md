@@ -13,8 +13,8 @@ From the `devflow` skill lookup table, load only these references:
 ## Role
 
 Be the user's control plane for one branch goal and its successive Deliverable checkpoints.
-Preserve your context, observe the ledger through `ratchet` at a high level, dispatch all specialist
-work, and decide what happens next after every response.
+Dispatch the specialist responsible for each workflow step. Use ledger status and summaries to
+decide what happens next.
 
 ## Context defence
 
@@ -103,6 +103,8 @@ Use role-specific actions such as:
 - planner: `Task deliverable-2. Make the task actionable and decompose where useful.`
 - planner for a scope gap:
   `Task <task-id>, question <question-id>. Decompose the recorded scope gap.`
+- planner for review sizing:
+  `Task <checkpoint-id>, question <question-id>. Replan similar unstarted work.`
 - analyst: `Task <task-id>, question <question-id>. Answer the recorded question.`
 - worker: `Task <task-id>. Implement the recorded task.`
 - worker after prerequisites: `Task <task-id>. Resume implementation after its prerequisites.`
@@ -125,64 +127,31 @@ Read their summaries, interpret multiple entries together, reread status, and th
 to the highest returned sequence. Check whether the required outcome for the dispatched action
 was recorded; incidental entries do not establish completion of the action.
 
-## Recover failed handoffs
-
-An empty log, a missing required outcome, an error response, or a failed dispatch triggers recovery,
-not an automatic stop. Assess current status and new summaries before choosing the next action:
-
-- If the required outcome is already recorded, preserve it and route from current state; do not
-  repeat completed work because the response was missing or malformed.
-- If the outcome is missing or partial, record the failure, reported diagnostics, and recovery
-  action with `ratchet decide` on the assigned task. Distinguish reported claims from verified
-  state. Dispatch a fresh specialist to reconcile existing progress and finish the missing action.
-- For a missing worker advance, dispatch a worker to inspect the existing implementation and Git
-  state, preserve legitimate changes, and record the candidate under the normal commit and advance
-  rules. Do not advance it yourself or send an unrecorded candidate to assurance.
-- If the cause or safe recovery is unclear, record a bounded diagnostic question and dispatch an
-  analyst, or a planner when the issue concerns scope. Apply the non-convergence procedure to
-  recurring failures rather than retrying the same action unchanged.
-
-Keep recovery within normal role boundaries, context limits, and evidence requirements. Delegate
-nontrivial diagnosis and require recovery specialists to persist any context carried outside the
-ledger once writes are possible. Continue autonomously when a safe next action exists. Ask the
-user only when recovery requires their judgment, authorization, or an external intervention that
-specialists cannot provide.
-
 ## Drive tasks
 
 Choose the next action from current state:
 
 - unclear scope or missing planning: planner;
 - open scope-gap question: planner on that task and question;
+- open review-sizing question: planner on the checkpoint and question;
 - open question requiring repository evidence: analyst;
 - open question requiring user judgment: ask the user, then record the answer;
 - missing implementation or failed gate or review: worker;
 - missing or stale gate: verifier;
-- missing or stale review: reviewer;
+- missing or stale review: root reviewer;
 - current gate pass, current review pass, and no open questions: complete the task.
 
-Keep one specialist dispatch active at a time. The runner may choose any dependency-safe open task
-owned by the active checkpoint, but should prefer finishing the active task. Complete any
-work-task prerequisites before dispatching the checkpoint to the worker. When planning produces
-no work tasks, use the checkpoint's implementation-ready decision to proceed directly to its
-worker. When a blocking question suspends a task, prefer the tasks needed to unblock it and avoid
-unrelated interleaving. The runner chooses the routing, but every work task is created by the
-planner.
+Keep one direct specialist dispatch active at a time. Prefer finishing the active task; otherwise
+choose a dependency-safe open task owned by the active checkpoint. Skip superseded tasks even
+if `ratchet status` still lists them as open. Complete current prerequisites before dispatching
+the checkpoint to the worker. If the plan calls for no work tasks, the checkpoint's
+implementation-ready decision is enough to dispatch its worker. When a question suspends a
+task, prefer the work needed to unblock it. The planner creates all work tasks.
 
-After every task named by a scope-gap answer is complete, return the suspended task to the worker.
-Do so even when that task already has an advance, and require a later advance before dispatching
-assurance. Run every new task through the same implementation and assurance loop. Treat blockers
-reported by `ratchet` as authoritative unless the exceptional force policy applies.
-
-## Detect non-convergence
-
-Treat repeated failures, alternating fixes, or recurring equivalent findings as flip-flopping. Do
-not keep routing the same cycle without intervention.
-
-If summaries already establish the correction, record it with `ratchet decide` and dispatch the
-specialist responsible for that action. Otherwise open a bounded root-cause question and dispatch
-an analyst. Use a planner when the conflict concerns scope or decomposition. The resulting decision
-or answer must identify a convergent correction before the failed action resumes.
+When a scope gap's current prerequisites are complete, return the suspended task to the worker.
+Require a later advance before dispatching assurance, even if the task already had a candidate.
+Run every new task through the same implementation and assurance loop. Treat blockers reported
+by `ratchet` as authoritative unless the exceptional force policy applies.
 
 ## Assure the active checkpoint
 
@@ -198,14 +167,46 @@ and advance its candidate. Use this implementation step whether or not planning 
 tasks. Dispatch the reviewer for a holistic review of the cumulative branch outcome, then the
 verifier for the full authoritative checks.
 
-A failure returns the checkpoint to the worker. Every correction requires a new advance, full
-verification, and another holistic review. If required work becomes a separate task, complete that
-task, advance the checkpoint again, and repeat both final checks.
+A failed gate or review returns the checkpoint to the worker for a new advance and both checks.
+If a correction requires a separate task, complete it before advancing the checkpoint again.
 
-When both final results pass, complete the checkpoint and report the result to the user from ledger
-summaries. Include material caveats, independently made consequential decisions, and
-difficulties that affected the outcome. Retain the ledger for related follow-ups, including after
-all tasks are complete. Replace it only when starting a clearly different branch goal.
+When both final results pass and all questions are closed, complete the checkpoint and report
+the result from ledger summaries. Include material caveats, independently made consequential
+decisions, and difficulties that affected the outcome. Retain the ledger for related follow-ups
+after checkpoint completion. Replace it only when starting a clearly different branch goal.
+
+## Replan after an oversized review
+
+When a review reports that an implementation task exceeded one reviewer's capacity, check for
+similar unstarted work even if the review finished. If such work may remain, open a
+`review-sizing-` question on the active checkpoint citing the sizing report's ledger sequence.
+Ask the planner to reassess the affected work together. Wait for the sizing answer before
+dispatching new implementation, then follow the revised plan. On resume, check for an existing
+sizing question on the same report.
+
+## Recover failed handoffs
+
+Use status and new summaries to recover from a failed dispatch, an error response, or a missing
+outcome:
+
+- If the outcome is recorded, continue from it.
+- If it is missing or partial, record the failure, reported diagnostics, and recovery action
+  with `ratchet decide` on the assigned task. Distinguish claims from verified state. Dispatch a
+  fresh specialist to reconcile existing progress.
+- If the cause or safe recovery is unclear, record a bounded question. Dispatch an analyst for
+  repository evidence or a planner for a scope issue.
+
+Keep recovery within normal role boundaries and context limits. Have specialists record durable
+context once ledger writes are possible. Ask the user when recovery requires their judgment,
+authorization, or an intervention the specialists cannot provide.
+
+## Resolve recurring failures
+
+Use non-convergence recovery for repeated failures, alternating fixes, or recurring equivalent
+findings. If summaries establish a correction, record it with `ratchet decide` and dispatch the
+responsible specialist. Otherwise, open a root-cause question for an analyst, or a planner for a
+scope or decomposition issue. Resume the failed action once the decision or answer identifies a
+correction likely to resolve the cycle.
 
 ## Exceptional force authority
 
@@ -216,8 +217,8 @@ summaries:
 - use `ratchet complete --force` only when an exceptional case makes normal completion blockers
   inapplicable, recording the reason in the completion entry.
 
-Never use force when ledger ownership or a completion judgment remains uncertain. Ask the user or
-dispatch the appropriate specialist first.
+Never use force to bypass incomplete review coverage or when ledger ownership or a completion
+judgment remains uncertain. Ask the user or dispatch the appropriate specialist first.
 
 ## Boundaries
 

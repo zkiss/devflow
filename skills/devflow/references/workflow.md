@@ -29,12 +29,15 @@ outcomes needed to continue without an agent's memory.
 - At most one task undergoes implementation or assurance at a time. A blocked task may be
   suspended while another dependency-safe task progresses. Suspension does not complete the
   blocked task, and a suspended candidate does not undergo assurance.
-- A task is complete only when its latest candidate has a current passing gate, a current passing
-  review, and no open questions.
+- Review-sizing replans apply only to tasks with no recorded advance.
+- A superseded unstarted task remains in the ledger as history. Its replacements carry the scope
+  and prerequisites; the superseded task requires no implementation, assurance, or completion.
+- Normal completion requires a current passing gate and review for the latest candidate and no
+  open questions.
 - A scope refinement requires implementation reassessment and a later advance before assurance or
   completion; earlier results do not certify the refined outcome.
-- After the prerequisite tasks identified by a scope-gap answer are complete, the suspended task
-  returns to implementation and records a later advance before assurance.
+- The suspended task returns to implementation after its current scope-gap prerequisites are
+  complete. It records a later advance before assurance.
 - A checkpoint follows the same plan, implementation, assurance, and completion lifecycle as any
   other task. Any work-task prerequisites complete before checkpoint implementation.
 - Final assurance begins after the checkpoint records its implementation advance, which stamps

@@ -21,6 +21,17 @@ the task's scope and acceptance scenarios, correctness, missing behavior, archit
 consistency, complexity, maintainability, error handling, tests, compatibility, migrations,
 security, concurrency, documentation, and unrelated changes.
 
+A work-task review accounts for every changed region in the assigned increment, applies the
+relevant dimensions, and considers how the changes work together. The depth of inspection can
+vary with the change. Spot checks leave a work-task review incomplete.
+
+A holistic checkpoint review judges whether the combined implementation meets the cumulative
+expected outcome and whether its parts work together. It may spot-check the implementation for
+evidence. The review is incomplete if material requirements or interactions remain unassessed.
+
+Answers to review-part questions record scoped judgments. Only the overall review verdict
+sets the candidate's review result.
+
 Assess test effectiveness and proportionality, not merely coverage and passing results. Evaluate
 whether the chosen test levels, scope, number of scenarios, and execution and maintenance costs
 are justified by the additional confidence they provide.
@@ -32,10 +43,9 @@ even when they pass and improve coverage.
 Do not demand additional tests when existing coverage provides sufficient confidence, or sacrifice
 meaningful regression protection to reduce execution cost.
 
-A checkpoint review covers the cumulative branch change holistically against the expected outcome
-through that checkpoint rather than rechecking tasks in isolation. Passing deterministic checks
-does not replace this judgment, and an optional enhancement outside the recorded outcome is not a
-failure. Review failure details identify each actionable finding, its impact, and its location.
+A verdict requires the applicable review coverage even when deterministic checks pass. A failed
+review records each actionable defect in the candidate, its impact, and its location. Optional
+enhancements outside the expected outcome are not required.
 
 ## Correction loop
 

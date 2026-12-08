@@ -1,21 +1,22 @@
 # Git and stamped evidence
 
-- Commit implementation changes before `ratchet advance` records HEAD as the task's latest
-  candidate.
-- When a task is already complete at HEAD and needs no implementation commit, use
-  `ratchet advance --no-commit` to record that existing commit as its candidate.
-- Ledger sequence numbers establish the order of advances across all tasks.
-- A work task's fixed diff base is the SHA on the latest `advance` event whose sequence precedes
-  that task's first `advance`. If no earlier `advance` exists, use the task creation SHA.
-- If other tasks advance while a task is suspended, its later fixed-base diff includes those
-  intervening commits.
-- Every checkpoint's holistic diff base is the creation SHA of `deliverable-1`, preserving the
-  cumulative branch scope across follow-ups.
-- The latest `advance` SHA for the reviewed task is the diff head.
-- An `advance` normally requires a newer descendant commit; `--no-commit` permits the current HEAD
-  only when no implementation commit is needed.
-- Every ledger entry written through `ratchet` captures the current Git SHA.
-- `gate` and `review` results apply only to the exact candidate commit they stamp.
-- A later `advance` makes both earlier assurance results for that task stale.
-- Verify and review the task's complete recorded increment, not merely the most recent correction
-  commit.
+## Candidate and results
+
+An `advance` records HEAD as a task's candidate. It follows the implementation commit and
+normally requires a newer descendant commit. `ratchet advance --no-commit` records an existing
+HEAD when no implementation commit is needed.
+
+Each ledger entry captures the current Git SHA. Gate and review results apply to the candidate
+they stamp. A later advance makes both results stale, even if the correction affects only part
+of the increment.
+
+## Review diff
+
+The task's latest advance supplies the diff head. Ledger sequence numbers determine the order of
+advances across all tasks.
+
+- **Work task:** The fixed base is the SHA of the last advance before the task's first advance,
+  or the task creation SHA if there was no earlier advance. Commits made by other tasks while the
+  task is suspended can appear in this diff.
+- **Checkpoint:** The base is the creation SHA of `deliverable-1`, preserving the cumulative
+  branch scope across follow-ups.

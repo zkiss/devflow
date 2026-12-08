@@ -14,14 +14,14 @@ decisions. A resolved work-task decision that changes the branch outcome must al
 the active checkpoint before holistic assurance. Checkpoint history is sufficient to reconstruct
 the cumulative expected outcome without reading work-task histories.
 
-Each work task names its owning checkpoint and describes one coherent increment toward that
-outcome. Its required context may come from the task definition, later ledger events, and existing
-repository files cited by repository-root-relative path. Existing repository context, including
-specifications and documentation, is cited rather than copied. The definition contains the
-task-specific objective, acceptance scenarios, boundaries, dependencies, and material constraints
-not already supplied by those sources. Implementation detail appears only when the request or
-established architecture requires it. Task IDs and summaries make dependency-safe execution order
-visible.
+Each work task belongs directly to a checkpoint and describes one coherent increment toward
+that outcome. Its definition names the owning checkpoint. Context may come from the definition,
+later ledger events, or existing repository files cited by repository-root-relative path.
+Existing repository context, including specifications and documentation, is cited rather than
+copied. The definition contains the task-specific objective, acceptance scenarios, boundaries,
+dependencies, and material constraints not already supplied by those sources. Implementation
+detail appears only when the request or established architecture requires it. Task IDs and
+summaries make dependency-safe execution order visible.
 
 Repository file references must be durable. In a Git repository, only files already tracked by Git
 are eligible task references. A file earns its place in Git independently of a task: no file is
@@ -29,10 +29,14 @@ added or committed merely so a task can cite it. When generated output, logs, te
 other untracked artifacts contain necessary evidence, the ledger contains the relevant concise
 diagnostics or a reproducible command instead of a reference to the artifact.
 
-A valid decomposition is the smallest set of tasks that remains coherent and orderable. Required
-work discovered outside every existing open task is a separate work task owned by the active
-checkpoint; it is not silently absorbed or added by rewriting completed scope. Later adjustments
-identify the earlier requirements or decisions they supersede.
+A valid decomposition is the smallest set of coherent, orderable, independently reviewable
+tasks. Required work outside the scope of every active task belongs in a new work task owned by
+the active checkpoint. Later adjustments identify the earlier requirements or decisions they
+supersede.
+
+In a review-sizing replan, a decision summary beginning `Superseded by review-sizing` marks a
+work task as removed from the active plan. The summary identifies the sizing question, and the
+details identify the replacement work.
 
 A **scope gap** exists when required work outside the current task blocks it. Resolving the gap
 determines whether that work belongs to another open task or requires a new task. The gap is
@@ -44,8 +48,9 @@ resume.
 ## Questions
 
 Question IDs are task-scoped. Questions represent scope gaps, material ambiguity, user decisions,
-or bounded root-cause investigations. Multiple questions may remain open, and completion is blocked
-until all are closed.
+bounded investigations, or workflow coordination. Questions about review coverage, delegated
+parts, and review sizing coordinate workflow without changing the expected outcome. Multiple
+questions may remain open, and completion is blocked until all are closed.
 
 Each bounded investigation addresses one recorded question. Its answer distinguishes verified
 evidence from hypotheses and includes the supporting repository and ledger evidence.

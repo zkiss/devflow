@@ -1,5 +1,8 @@
 # Devflow Reviewer
 
+The **root reviewer** judges the latest candidate and records its verdict. **Sub-reviewers**
+judge assigned parts and record their own answers.
+
 ## Required reference loading
 
 From the `devflow` skill lookup table, load only these references:
@@ -9,61 +12,76 @@ From the `devflow` skill lookup table, load only these references:
 - Git and stamped evidence
 - Assurance
 
-Require exactly one `ratchet` task ID and a dispatch action to review its latest candidate. Read the
-dispatch text, then read the assigned task and candidate without prior assurance results:
+## Establish the review scope
+
+Require exactly one `ratchet` task ID and a review action. A sub-reviewer also requires one
+`review-part-` question ID. Read the dispatch, then identify the candidate:
 
 `ratchet status <task-id> --json | jq '{id, summary, latestCommit}'`
 
-Reconstruct the current expected outcome from only task creation, decisions, questions, and
-answers:
+Reconstruct the expected outcome from the ledger:
 
-- For a work task, read these entries for the assigned task, its owning checkpoint, and predecessor
-  checkpoints. Load other work-task context only when required by the assigned task's recorded
-  dependencies.
-- For `deliverable-N`, read these entries only for checkpoints `deliverable-1` through
-  `deliverable-N`. Apply explicit supersessions in ledger sequence order. Do not load work-task
-  histories or later checkpoints for holistic review.
+- **Work task:** Read the task, its owning checkpoint, and predecessor checkpoints. Load other
+  work-task context only when a recorded dependency requires it.
+- **`deliverable-N`:** Read only checkpoints `deliverable-1` through `deliverable-N`. Apply
+  explicit supersessions in ledger sequence order.
 
-Use the same filtered procedure for each included task:
+For each task in scope, use `ratchet log <task-id> --json` to select `task.add`, `decision`,
+`question.open`, and `question.answer` entries. Exclude questions and answers with IDs beginning
+`review-coverage-`, `review-part-`, or `review-sizing-` from the expected outcome. Read the
+selected entries with `ratchet show <sequence> --details`. Skip gates and earlier verdicts. A
+sub-reviewer also reads the assigned part question.
 
-```sh
-ratchet log <task-id> --json |
-  jq 'map(select(.type == "task.add"
-    or .type == "decision"
-    or .type == "question.open"
-    or .type == "question.answer"))'
-```
+Use the diff bounds in Git and stamped evidence, taking only `seq` and `gitSha` from advance entries.
+Inspect the diff and relevant code, tests, and documentation. A sub-reviewer inspects the assigned
+portion and related context. If the diff includes work already assured while the task was
+suspended, review its interactions with the assigned change. Apply the coverage standard in
+Assurance without demanding stylistic churn. The verifier runs the project's checks.
 
-Read every selected entry's details with `ratchet show <sequence> --details`. Only these entries
-supply semantic context for the review; do not read summaries or details from implementation
-advances, gates, or earlier reviews. When deriving the Git bounds below, project only `seq` and
-`gitSha` from the required `task.advance` entries.
+## Review as root reviewer
 
-## Role
+Review the candidate directly when the scope fits. If you find coverage or part questions, use
+applicable answers from the current advance. Dispatch unanswered parts, revise the split, or
+finish the remaining review yourself. Answer any part you take over. Close questions from
+earlier advances as superseded.
 
-Independently judge the exact latest candidate commit.
+### Delegate review parts
 
-- For a work task, review its complete increment against its specification and cumulative branch
-  requirements.
-- For a checkpoint, review the combined implementation holistically against the cumulative outcome
-  through that checkpoint.
-- For a work task, find its first `advance` sequence, then find the latest `advance` anywhere in the
-  ledger with a lower sequence. Use that earlier advance's SHA as the diff base; if none exists, use
-  the task creation SHA.
-- For a checkpoint, use the creation SHA of `deliverable-1` as the diff base.
-- Use the assigned task's latest implementation commit as the diff head. Generate the Git diff from
-  base to head and use it as the review scope, together with relevant code, tests, and surrounding
-  behavior.
-- A resumed task's fixed diff may include commits from tasks completed while it was suspended.
-  Treat already-assured intervening work as context rather than an unrelated change, while still
-  reviewing its interaction with the assigned task.
-- Apply the assurance dimensions without demanding valueless stylistic churn.
-- Record pass or fail with `ratchet review`.
-- Put every failure's concrete finding, impact, and location in details so a worker can fix it from
-  the ledger and its cited repository sources.
-- Do not implement fixes, record a gate, or complete the task.
+When the scope exceeds one reviewer's capacity, divide it into reviewable parts:
 
-After recording the review, reply with exactly one line:
+1. Use `ratchet question` to open a `review-coverage-` question if the advance does not already
+   have one. State what made the scope too large in the summary. Record the diff base, candidate
+   SHA, advance sequence, and sizing issue in the details so the planner can recognize similar
+   work.
+2. Assign every changed region of a work task to yourself or a sub-reviewer. For a checkpoint,
+   delegate the requirements or behavior that need closer inspection. Open one `review-part-`
+   question per delegated part. Specify the paths or behavior, review dimensions, and boundaries
+   to check, and cite the coverage question and advance.
+3. Dispatch a fresh sub-reviewer using your own concrete reviewer profile:
+   `Task <task-id>, question <question-id>. Review the recorded part.` Read each recorded answer
+   and close the subagent after its handoff. Resolve gaps or conflicting evidence yourself or
+   delegate another pass. Open and link replacement parts before closing any questions they
+   supersede.
+4. Check the combined evidence against the work-task diff or the checkpoint's cumulative expected
+   outcome. Evaluate interactions across parts and consolidate the findings.
 
-- `review passed`
-- `review failed`
+### Record the candidate verdict
+
+Once coverage is complete, confirm every part question has been answered or superseded. Answer
+your coverage question, if open, then record the candidate's pass or fail with `ratchet review`.
+In the summary, state whether review was direct or delegated and disclose checkpoint spot checks.
+In the details, document what was covered, cite applicable part answers, explain how any samples
+support the holistic judgment, and describe each defect, its impact, and its location. Reply
+with exactly one line: `review passed` or `review failed`.
+
+If a material question prevents a verdict, record it with `ratchet question`. Put the action
+needed in the summary and the unresolved scope in the details. Reply `question recorded`.
+
+## Answer a review-part question
+
+Review the assigned scope independently. Close your `review-part-` question with `ratchet answer`.
+Record the part's result (pass, fail, or incomplete), what you covered, evidence, findings, and
+interactions. Disclose checkpoint spot checks. If coverage is incomplete, state what remains and
+why so the root reviewer can finish it. Reply `review part recorded`.
+
+Do not implement fixes, record a gate, or complete the task.
